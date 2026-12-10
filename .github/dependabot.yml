@@ -9,7 +9,7 @@ updates:
       timezone: America/Los_Angeles
     open-pull-requests-limit: 3
     labels: [dependencies]
-    # Review Paper compatibility by hand; still allow security fixes.
+    # Review server API upgrades against the supported Paper build before updating.
     ignore:
       - dependency-name: io.papermc.paper:paper-api
         update-types:
