@@ -1,10 +1,14 @@
 ## What changed?
 
-Explain the problem and how this fixes it. Link any related issue.
+Describe the change, what players or server owners will notice, and any related issue.
 
 ## How was it tested?
 
-Include the checks or playtesting you've done. For gameplay changes, mention the Paper version and economy provider used.
+List the build checks and any Paper server tests you ran. Include relevant plugin versions. For changes to saved data or world state, cover restart and recovery behavior where applicable.
 
-- [ ] `./mvnw verify` passes on Java 25.
-- [ ] Docs and config comments match any changed behavior, where needed.
+## What should reviewers know?
+
+Mention any changes to compatibility, permissions, configuration, or performance.
+
+- [ ] Documentation and configuration examples reflect any behavior changes.
+- [ ] The diff is free of server files, worlds, player data, and logs.

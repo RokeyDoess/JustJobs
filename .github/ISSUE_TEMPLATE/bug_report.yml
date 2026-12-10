@@ -1,49 +1,49 @@
 name: Bug report
-description: Something isn't working as it should.
-labels: [bug, needs-triage]
+description: Report a reproducible problem with JustJobs.
+labels:
+  - bug
+  - needs-triage
 body:
   - type: markdown
     attributes:
-      value: |
-        Check existing issues first. For duplication exploits, security problems, or exposed player data, use [private reporting](https://github.com/RokeyDoess/JustJobs/security/advisories/new).
+      value: Search existing issues first. If this could be a security problem, follow the [security policy](https://github.com/RokeyDoess/JustJobs/security/policy).
   - type: input
     id: plugin-version
     attributes:
       label: JustJobs version
-      description: The version shown by /version JustJobs.
-      placeholder: 1.0.1
+      description: Enter the version shown on startup or in the plugin JAR name.
     validations:
       required: true
   - type: textarea
     id: environment
     attributes:
       label: Server setup
-      description: Include the full Paper version, Java version, Vault version, and economy provider. Mention other plugins that might be involved.
+      description: Include your Paper build, Java version, Vault or VaultUnlocked version, and the economy provider.
     validations:
       required: true
   - type: textarea
     id: behavior
     attributes:
       label: What happened?
-      description: Describe what went wrong and what you expected instead. Screenshots can help with menu or chat problems.
+      description: Describe what you saw and what you expected to happen.
     validations:
       required: true
   - type: textarea
     id: reproduce
     attributes:
       label: How can we reproduce it?
-      description: List the steps, including the job or action involved. If it only happened once, say so.
+      description: Include the job, action, and payout mode involved. Mention whether the issue followed a reload or restart.
     validations:
       required: true
   - type: textarea
     id: logs
     attributes:
-      label: Relevant logs
-      description: Include the error and nearby lines, if there are any. Remove addresses, tokens, and other private details.
+      label: Relevant output
+      description: Include relevant console output or screenshots of a menu, boss bar, or chat message. Remove private information before sharing.
       render: text
   - type: textarea
-    id: config
+    id: settings
     attributes:
       label: Relevant settings
-      description: Include changed settings or the affected job entry. Please don't upload databases, player files, or your whole server folder.
+      description: Include the changed settings or the affected entry in jobs.yml. Share a small excerpt with private details removed.
       render: yaml

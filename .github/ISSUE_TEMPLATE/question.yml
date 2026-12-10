@@ -1,0 +1,26 @@
+name: Question or setup help
+description: Ask how to install, configure, or use JustJobs.
+labels:
+  - question
+body:
+  - type: markdown
+    attributes:
+      value: Start with the [support guide](https://github.com/RokeyDoess/JustJobs/blob/main/SUPPORT.md) and check existing issues for an answer.
+  - type: textarea
+    id: question
+    attributes:
+      label: What do you need help with?
+      description: Describe what you want to accomplish and what you have tried so far.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Server setup
+      description: If applicable, include the plugin version and your Paper build, Java version, Vault or VaultUnlocked version, and the economy provider.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      description: Include relevant console output or screenshots of a menu, boss bar, or chat message. Remove private information before sharing.
+      render: text
