@@ -721,10 +721,16 @@ public final class JustJobsPlugin extends JavaPlugin {
         }
     }
     public String currencyRate(BigDecimal value) {
-        return settings.getString("economy.currency-symbol", "$") + value.stripTrailingZeros().toPlainString();
+        return currency(value, true);
     }
     public String currency(BigDecimal value) {
+        return currency(value, false);
+    }
+    private String currency(BigDecimal value, boolean rate) {
+        String formatted = economy == null ? null : economy.format(value);
+        if (formatted != null) return formatted;
         String symbol = settings.getString("economy.currency-symbol", "$");
+        if (rate) return symbol + value.stripTrailingZeros().toPlainString();
         return value.signum() > 0 && value.compareTo(new BigDecimal("0.01")) < 0 ? "<" + symbol + "0.01" : symbol + money(value);
     }
     public static String money(BigDecimal value) {

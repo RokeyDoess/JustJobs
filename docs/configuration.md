@@ -146,9 +146,11 @@ Paydays run every real-time hour by default, on the hour, for all players togeth
 
 `economy.payday-interval-minutes` sets the period (1–1440 minutes). The default pays on the hour. Custom periods follow a shared UTC schedule; the menu displays server-local time. Set `economy.payday-enabled: false` for immediate payouts. Reload applies a changed period to the next future boundary and keeps everything owed. Paydays missed during downtime become payable after startup; settled paychecks aren't repeated.
 
-Whole-number payouts pay 1 from a paycheck of 1.37 and keep 0.37 for later. Remainders combine with future released earnings. All jobs share one unpaid balance. Set `economy.whole-number-payouts` to `false` to allow the smaller payments your economy supports. Smaller remainders stay saved. `economy.currency-symbol` sets the prefix used in menus and messages; use `''` for none.
+Whole-number payouts pay 1 from a paycheck of 1.37 and keep 0.37 for later. Remainders combine with future released earnings. All jobs share one unpaid balance. Set `economy.whole-number-payouts` to `false` to allow the smaller payments your economy supports. Smaller remainders stay saved.
 
-The menu's “Payout so far” applies those payout rules: 5.41 earned shows 5.00 in whole-number mode, with 0.41 kept for later. Amounts display at most two decimal places; payable amounts smaller than 0.01 show `<0.01` with your currency symbol. Reward rates keep their configured precision.
+The menu's “Payout so far” applies the same payout rules. In whole-number mode, 5.41 earned shows a payable amount of 5, with 0.41 kept for later.
+
+Menus, reports, and messages use the active Vault provider's currency format. With RokeyCore, a configured amount of 125.75 displays as `1g 25s 75c`. If the provider is unavailable or cannot format an amount, JustJobs uses its decimal display with the prefix from `economy.currency-symbol`. Use `''` for no prefix. In the decimal display, reward rates keep their precision and small positive balances show a threshold such as `<$0.01`.
 
 Rejected payments retry automatically without waiting for another payday. Missing economy support leaves earnings saved and produces a server log warning. Providers that require accounts have them created before payment. Partial credits keep the unpaid amount, and an unreadable account does not hold up other players. Payment messages describe only the money actually credited, after its confirmation is saved.
 
