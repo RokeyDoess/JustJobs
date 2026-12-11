@@ -29,6 +29,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 public final class JustJobsPlugin extends JavaPlugin {
+    private static final String COMPATIBLE_DISPLAY_KEY = "small-reward-quantity";
     private YamlConfiguration settings;
     private BigDecimal payoutMultiplier = BigDecimal.ONE;
     private BigDecimal levelBonusPerLevel = new BigDecimal("0.5");
@@ -120,7 +121,12 @@ public final class JustJobsPlugin extends JavaPlugin {
         ConfigValues.keys(next, Set.of("config-version", "economy", "feedback", "display", "storage", "progression", "rules", "development"));
         for (String section : List.of("economy", "feedback", "display", "storage", "progression", "rules", "development")) {
             if (!next.isConfigurationSection(section)) throw new IllegalArgumentException(section + " must be a section");
-            ConfigValues.keys(next.getConfigurationSection(section), defaults.getConfigurationSection(section).getKeys(false));
+            Set<String> allowed = defaults.getConfigurationSection(section).getKeys(false);
+            if (section.equals("display")) {
+                allowed = new HashSet<>(allowed);
+                allowed.add(COMPATIBLE_DISPLAY_KEY);
+            }
+            ConfigValues.keys(next.getConfigurationSection(section), allowed);
         }
         for (String key : List.of("storage.autosave-seconds", "economy.payout-interval-seconds", "feedback.boss-bar-seconds", "rules.travel-sample-ticks", "rules.pvp-pair-cooldown-seconds"))
             ConfigValues.integer(next, key, defaults.getLong(key), 1, 86400);
@@ -165,6 +171,8 @@ public final class JustJobsPlugin extends JavaPlugin {
         registry = loadedJobs.registry();
         timeDisplay = nextTimeDisplay;
         levelMessages.clear();
+        if (next.contains("display." + COMPATIBLE_DISPLAY_KEY))
+            getLogger().warning("display.small-reward-quantity is preserved in config.yml and has no effect in this build.");
     }
 
     private void refreshEconomy() {
@@ -713,10 +721,16 @@ public final class JustJobsPlugin extends JavaPlugin {
         }
     }
     public String currencyRate(BigDecimal value) {
-        return settings.getString("economy.currency-symbol", "$") + value.stripTrailingZeros().toPlainString();
+        return currency(value, true);
     }
     public String currency(BigDecimal value) {
+        return currency(value, false);
+    }
+    private String currency(BigDecimal value, boolean rate) {
+        String formatted = economy == null ? null : economy.format(value);
+        if (formatted != null) return formatted;
         String symbol = settings.getString("economy.currency-symbol", "$");
+        if (rate) return symbol + value.stripTrailingZeros().toPlainString();
         return value.signum() > 0 && value.compareTo(new BigDecimal("0.01")) < 0 ? "<" + symbol + "0.01" : symbol + money(value);
     }
     public static String money(BigDecimal value) {
