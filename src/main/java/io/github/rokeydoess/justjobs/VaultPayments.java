@@ -23,6 +23,7 @@ final class VaultPayments {
             var economy = provider();
             double value = amount.doubleValue();
             if (economy == null || !economy.isEnabled() || !Double.isFinite(value)) return null;
+            if (BigDecimal.valueOf(value).compareTo(amount) != 0) return null;
             String formatted = economy.format(value);
             return formatted == null || formatted.isBlank() ? null : formatted;
         } catch (RuntimeException e) { return null; }
