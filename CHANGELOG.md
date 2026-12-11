@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Use the active Vault economy's currency format in menus, reports, and deposit messages. If formatting is unavailable, use the existing decimal display and configured currency symbol.
+
 ## 1.2.2 (2026-11-18)
 
 - Added job level bonuses every 50 levels by default. Each milestone pays half its level, scaled by the global payout multiplier, outside normal job money caps.
