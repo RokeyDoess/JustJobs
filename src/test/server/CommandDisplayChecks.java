@@ -55,6 +55,13 @@ public final class CommandDisplayChecks extends ReleaseChecks {
         checkClock(12);
         var file = jobs.getDataFolder().toPath().resolve("config.yml").toFile();
         var config = YamlConfiguration.loadConfiguration(file);
+        config.set("display.small-reward-quantity", 8); config.save(file); reload();
+        check(jobs.settings().getInt("display.small-reward-quantity") == 8,
+                "the compatibility setting survives validation and reload");
+        check(YamlConfiguration.loadConfiguration(file).getInt("display.small-reward-quantity") == 8,
+                "loading settings preserves the compatibility value on disk");
+        config.set("display.unknown-option", true); config.save(file); reload();
+        check(!jobs.settings().contains("display.unknown-option"), "other unknown display settings are still rejected");
         config.set("display", null); config.save(file); reload();
         check(jobs.settings().getInt("display.time-format") == 12, "older configs receive the default clock setting");
         clockConfig(24); checkClock(24);
