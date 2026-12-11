@@ -18,15 +18,6 @@ final class VaultPayments {
         try { var economy = provider(); return economy != null && economy.isEnabled(); }
         catch (RuntimeException e) { return false; }
     }
-    String format(BigDecimal amount) {
-        try {
-            var economy = provider();
-            double value = amount.doubleValue();
-            if (economy == null || !economy.isEnabled() || !Double.isFinite(value)) return null;
-            String formatted = economy.format(value);
-            return formatted == null || formatted.isBlank() ? null : formatted;
-        } catch (RuntimeException e) { return null; }
-    }
     BigDecimal payable(BigDecimal pending) {
         try {
             var economy = provider();
