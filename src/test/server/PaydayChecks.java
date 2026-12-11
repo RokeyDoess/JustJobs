@@ -20,7 +20,6 @@ public final class PaydayChecks extends ReleaseChecks {
     static final UUID OFFLINE = new UUID(8, 1), PARTIAL = new UUID(8, 2), CAPPED = new UUID(8, 3), BONUS = new UUID(8, 4);
     boolean allowPartialRemainder;
     int providerDigits = 2;
-    java.util.function.DoubleFunction<String> providerFormat = amount -> null;
     PlayerProfile partial;
     @Override void start() throws Exception {
         jobs = (JustJobsPlugin) Bukkit.getPluginManager().getPlugin("JustJobs");
@@ -59,7 +58,6 @@ public final class PaydayChecks extends ReleaseChecks {
         jobConfig.set("jobs.hunting.rules", huntingRules); jobConfig.save(jobFile);
         config.save(file); reload();
         paycheckPreviewChecks();
-        providerDisplayChecks();
         var carriedPlayer = player(new java.util.UUID(52, 1), "CarriedBonus");
         var carried = jobs.profile(carriedPlayer);
         long next = jobs.nextPayday();
@@ -120,38 +118,6 @@ public final class PaydayChecks extends ReleaseChecks {
             Bukkit.getServicesManager().register(Economy.class, provider, this, ServicePriority.Highest);
             profile.pending = original;
             providerDigits = 2;
-            jobs.settings().set("economy.whole-number-payouts", true);
-        }
-    }
-    void providerDisplayChecks() {
-        var menus = new JobsMenu(jobs);
-        var total = new BigDecimal("125.75");
-        var copper = new BigDecimal("0.35");
-        var original = profile.pending;
-        providerFormat = amount -> {
-            if (amount == 125.75) return "1g 25s 75c";
-            if (amount == 0.35) return "35c";
-            if (amount == 0.006) throw new IllegalArgumentException("Below one copper");
-            return " ";
-        };
-        try {
-            jobs.settings().set("economy.whole-number-payouts", false);
-            profile.pending = new BigDecimal("125.759");
-            preview(menus, "1g 25s 75c", "paycheck preview formats the rounded amount through the active provider");
-            check(profile.pending.equals(new BigDecimal("125.759")), "provider formatting preserves the original accrued amount");
-            menus.open(player, false, 0, "mining");
-            check(allLore().stream().anyMatch(line -> line.contains("35c / rare ore"))
-                            && allLore().stream().anyMatch(line -> line.contains("$0.006 / stone block")),
-                    "reward lore uses provider denominations and retains rates the provider cannot format");
-            var message = jobs.paydayMessage(total, Map.of("mining", copper, "fishing", total.subtract(copper)));
-            var hover = (net.kyori.adventure.text.Component) message.children().getFirst().hoverEvent().value();
-            check(plain(message).equals("Payday! 1g 25s 75c has been deposited into your account.")
-                            && plain(hover).contains("Mining: 35c"),
-                    "deposit messages and job breakdowns use the provider format");
-            check(jobs.currency(BigDecimal.ONE).equals("$1.00"), "a blank provider format falls back to the configured symbol");
-        } finally {
-            providerFormat = amount -> null;
-            profile.pending = original;
             jobs.settings().set("economy.whole-number-payouts", true);
         }
     }
@@ -295,7 +261,6 @@ public final class PaydayChecks extends ReleaseChecks {
         Economy delegate = provider; Bukkit.getServicesManager().unregister(Economy.class, delegate);
         provider = (Economy) Proxy.newProxyInstance(Economy.class.getClassLoader(), new Class<?>[]{Economy.class}, (p, method, args) -> {
             if (method.getName().equals("fractionalDigits")) return providerDigits;
-            if (method.getName().equals("format")) return providerFormat.apply((double) args[0]);
             if (method.getName().equals("depositPlayer") && ((OfflinePlayer) args[0]).getUniqueId().equals(PARTIAL) && !allowPartialRemainder) {
                 if (balances.getOrDefault(PARTIAL, BigDecimal.ZERO).signum() > 0) return new EconomyResponse(0, 2, EconomyResponse.ResponseType.FAILURE, "Temporary account limit");
                 args[1] = 2d;

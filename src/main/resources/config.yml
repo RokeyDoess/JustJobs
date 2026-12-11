@@ -9,7 +9,7 @@ economy:
   level-bonus-interval: 50
   # Bonus = reached level times this amount, then the global payout multiplier. Paid outside job caps.
   level-bonus-per-level: '0.5'
-  # Prefix for amounts the Vault economy cannot format or when no provider is available. Use '' for no symbol.
+  # Shown before money amounts in menus and messages. Use '' for no symbol.
   currency-symbol: '$'
   # Pay whole coins only; fractional earnings carry forward to later payouts.
   whole-number-payouts: true
