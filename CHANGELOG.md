@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.3
 
 - Allow existing configurations with `display.small-reward-quantity` to load. JustJobs preserves the setting for compatibility.
 - Use the active Vault economy's currency format in menus, reports, and deposit messages. Amounts the provider cannot format use their exact decimal value. The old `economy.currency-symbol` setting is accepted for compatibility.
