@@ -30,6 +30,7 @@ import java.util.logging.Level;
 
 public final class JustJobsPlugin extends JavaPlugin {
     private static final String COMPATIBLE_DISPLAY_KEY = "small-reward-quantity";
+    private static final String COMPATIBLE_ECONOMY_KEY = "currency-symbol";
     private YamlConfiguration settings;
     private BigDecimal payoutMultiplier = BigDecimal.ONE;
     private BigDecimal levelBonusPerLevel = new BigDecimal("0.5");
@@ -126,6 +127,10 @@ public final class JustJobsPlugin extends JavaPlugin {
                 allowed = new HashSet<>(allowed);
                 allowed.add(COMPATIBLE_DISPLAY_KEY);
             }
+            if (section.equals("economy")) {
+                allowed = new HashSet<>(allowed);
+                allowed.add(COMPATIBLE_ECONOMY_KEY);
+            }
             ConfigValues.keys(next.getConfigurationSection(section), allowed);
         }
         for (String key : List.of("storage.autosave-seconds", "economy.payout-interval-seconds", "feedback.boss-bar-seconds", "rules.travel-sample-ticks", "rules.pvp-pair-cooldown-seconds"))
@@ -138,7 +143,6 @@ public final class JustJobsPlugin extends JavaPlugin {
         var nextPayoutMultiplier = ConfigValues.money(next, "economy.payout-multiplier", BigDecimal.ONE);
         ConfigValues.integer(next, "economy.level-bonus-interval", 50, 0, Integer.MAX_VALUE);
         var nextLevelBonusPerLevel = ConfigValues.money(next, "economy.level-bonus-per-level", new BigDecimal("0.5"));
-        ConfigValues.text(next, "economy.currency-symbol", "$", 16);
         ConfigValues.integer(next, "feedback.leaderboard-preview-size", 5, 1, 10);
         ConfigValues.integer(next, "feedback.milestone-level-interval", 50, 0, Integer.MAX_VALUE);
         ConfigValues.integer(next, "feedback.level-up-chat-interval-seconds", 10, 0, 86400);
@@ -729,12 +733,10 @@ public final class JustJobsPlugin extends JavaPlugin {
     private String currency(BigDecimal value, boolean rate) {
         String formatted = economy == null ? null : economy.format(value);
         if (formatted != null) return formatted;
-        String symbol = settings.getString("economy.currency-symbol", "$");
-        if (rate) return symbol + value.stripTrailingZeros().toPlainString();
-        return value.signum() > 0 && value.compareTo(new BigDecimal("0.01")) < 0 ? "<" + symbol + "0.01" : symbol + money(value);
+        return rate ? value.stripTrailingZeros().toPlainString() : money(value);
     }
     public static String money(BigDecimal value) {
-        if (value.signum() > 0 && value.compareTo(new BigDecimal("0.01")) < 0) return "<0.01";
-        return value.setScale(2, java.math.RoundingMode.DOWN).toPlainString();
+        BigDecimal decimal = value.stripTrailingZeros();
+        return decimal.scale() < 2 ? decimal.setScale(2).toPlainString() : decimal.toPlainString();
     }
 }

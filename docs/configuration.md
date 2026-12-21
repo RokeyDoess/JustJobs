@@ -118,7 +118,7 @@ Hunting's Ender Dragon reward is 200 XP and 25 coins; the Wither gives 50 XP and
 
 The boss rules use `bonus: true`. This reusable rule option pays immediately in a separate deposit, outside the job money cap, without consuming its normal allowance. Set it to `false`, or leave it out, to use the usual cap and payday schedule. Failed deposits retry automatically without releasing normal paycheck earnings early.
 
-After a confirmed Dragon bonus, chat says `Bonus! $25 has been deposited into your account.` Hover over “Bonus!” to see its source. Custom rules use their `description` as the source. The amount is what actually arrived, and the menu marks bonus rates. `feedback.bonus-chat` controls these messages independently of payday chat.
+After a confirmed Dragon bonus, chat says `Bonus! 25s has been deposited into your account.` Hover over “Bonus!” to see its source. Custom rules use their `description` as the source. The amount is what actually arrived, and the menu marks bonus rates. `feedback.bonus-chat` controls these messages independently of payday chat.
 
 In whole-number mode, a custom 12.50 bonus pays 12 immediately and adds 0.50 to its source job's next paycheck. That fraction stays outside the job cap and appears under that job in the payday breakdown. Old paycheck remainders stay separate from bonus deposits, so receiving a bonus doesn't trigger a partial payday. With fractional payouts enabled, the full bonus pays immediately to the precision supported by the economy provider. If scheduled paydays are disabled, bonus fractions join ordinary immediate earnings instead.
 
@@ -150,7 +150,7 @@ Whole-number payouts pay 1 from a paycheck of 1.37 and keep 0.37 for later. Rema
 
 The menu's “Payout so far” applies the same payout rules. In whole-number mode, 5.41 earned shows a payable amount of 5, with 0.41 kept for later.
 
-Menus, reports, and messages use the active Vault provider's currency format. With RokeyCore, a configured amount of 125.75 displays as `1g 25s 75c`. If the provider is unavailable or cannot format an amount, JustJobs uses its decimal display with the prefix from `economy.currency-symbol`. Use `''` for no prefix. In the decimal display, reward rates keep their precision and small positive balances show a threshold such as `<$0.01`.
+Menus, reports, and messages use the active Vault provider’s currency format. With the updated RokeyCore provider, `125.75` displays as `1g 25s 75c` and a reward of `0.006` displays as `0.6c`. If the provider is unavailable or cannot format an amount, JustJobs shows its exact decimal value. The old `economy.currency-symbol` key is accepted in existing configs.
 
 Rejected payments retry automatically without waiting for another payday. Missing economy support leaves earnings saved and produces a server log warning. Providers that require accounts have them created before payment. Partial credits keep the unpaid amount, and an unreadable account does not hold up other players. Payment messages describe only the money actually credited, after its confirmation is saved.
 

@@ -58,9 +58,9 @@ public final class EconomyMultiplierChecks extends ReleaseChecks {
         jobs.award(miner, JobRegistry.Activity.BLOCK_BREAK, Material.STONE, null, 10000);
         check(jobs.profile(miner).pending.compareTo(new BigDecimal("25")) == 0, "the scaled shared cap limits real block earnings");
         var menus = new JobsMenu(jobs); menus.open(player, false, 0, null);
-        check(loreContains("Earned this paycheck: $1.12 / $1.50"), "the compact menu shows the scaled custom cap");
+        check(loreContains("Earned this paycheck: 1.125 / 1.50"), "the compact menu shows exact earnings and the scaled custom cap");
         menus.open(player, false, 0, "fishing");
-        check(loreContains("5.0 XP + $0.125 / successful catch"), "job details show the scaled reward");
+        check(loreContains("5.0 XP + 0.125 / successful catch"), "job details show the scaled reward");
         jobs.profile(player(BONUS, "BonusPlayer")); rejected.add(BONUS); installProvider();
         jobs.awardBoss(BONUS, world, EntityType.WITHER);
         var bonus = jobs.players().get(BONUS);

@@ -97,25 +97,25 @@ public final class PaydayChecks extends ReleaseChecks {
         BigDecimal original = profile.pending;
         try {
             profile.pending = new BigDecimal("5.41987654321");
-            preview(menus, "$5.00", "whole-number preview excludes the retained fraction");
+            preview(menus, "5.00", "whole-number preview excludes the retained fraction");
             check(profile.pending.compareTo(new BigDecimal("5.41987654321")) == 0, "opening the paycheck preview preserves exact earnings");
             profile.pending = new BigDecimal("0.99999999999");
-            preview(menus, "$0.00", "a sub-coin balance does not promise a whole-number payment");
+            preview(menus, "0.00", "a sub-coin balance does not promise a whole-number payment");
             profile.pending = new BigDecimal("2.20");
-            preview(menus, "$2.00", "combined earnings and carried fractions can form a payable whole amount");
+            preview(menus, "2.00", "combined earnings and carried fractions can form a payable whole amount");
             jobs.settings().set("economy.whole-number-payouts", false);
             profile.pending = new BigDecimal("5.41987654321");
-            preview(menus, "$5.41", "fractional preview uses the provider's precision without a decimal tail");
+            preview(menus, "5.41", "fractional preview uses the provider's precision without a decimal tail");
             profile.pending = new BigDecimal("0.00999");
-            preview(menus, "$0.00", "fractions below the provider's precision are not promised as payable");
+            preview(menus, "0.00", "fractions below the provider's precision are not promised as payable");
             providerDigits = 3;
-            preview(menus, "<$0.01", "a payable sub-cent amount has a brief display below the cent threshold");
+            preview(menus, "0.009", "a payable sub-cent amount keeps all supported decimal places");
             check(jobs.nextPaycheckAmount(profile).compareTo(new BigDecimal("0.009")) == 0, "preview uses a provider with three fractional digits");
             providerDigits = -1;
             check(jobs.nextPaycheckAmount(profile).compareTo(new BigDecimal("0.00999")) == 0, "unrestricted provider precision follows normal payout rounding");
             Bukkit.getServicesManager().unregister(Economy.class, provider);
             profile.pending = new BigDecimal("5.41987654321");
-            preview(menus, "$5.41", "temporarily unavailable economy support does not hide accrued earnings");
+            preview(menus, "5.41987654", "temporarily unavailable economy support does not hide accrued earnings");
         } finally {
             Bukkit.getServicesManager().register(Economy.class, provider, this, ServicePriority.Highest);
             profile.pending = original;
@@ -126,12 +126,12 @@ public final class PaydayChecks extends ReleaseChecks {
     void providerDisplayChecks() {
         var menus = new JobsMenu(jobs);
         var total = new BigDecimal("125.75");
-        var copper = new BigDecimal("0.35");
         var original = profile.pending;
         providerFormat = amount -> {
             if (amount == 125.75) return "1g 25s 75c";
             if (amount == 0.35) return "35c";
-            if (amount == 0.006) throw new IllegalArgumentException("Below one copper");
+            if (amount == 0.006) return "0.6c";
+            if (amount == 0.432) return "43.2c";
             return " ";
         };
         try {
@@ -141,14 +141,15 @@ public final class PaydayChecks extends ReleaseChecks {
             check(profile.pending.equals(new BigDecimal("125.759")), "provider formatting preserves the original accrued amount");
             menus.open(player, false, 0, "mining");
             check(allLore().stream().anyMatch(line -> line.contains("35c / rare ore"))
-                            && allLore().stream().anyMatch(line -> line.contains("$0.006 / stone block")),
-                    "reward lore uses provider denominations and retains rates the provider cannot format");
-            var message = jobs.paydayMessage(total, Map.of("mining", copper, "fishing", total.subtract(copper)));
+                            && allLore().stream().anyMatch(line -> line.contains("0.6c / stone block")),
+                    "reward lore uses provider denominations for whole and fractional copper");
+            var accrued = new BigDecimal("0.432");
+            var message = jobs.paydayMessage(total, Map.of("mining", accrued, "fishing", total.subtract(accrued)));
             var hover = (net.kyori.adventure.text.Component) message.children().getFirst().hoverEvent().value();
             check(plain(message).equals("Payday! 1g 25s 75c has been deposited into your account.")
-                            && plain(hover).contains("Mining: 35c"),
+                            && plain(hover).contains("Mining: 43.2c"),
                     "deposit messages and job breakdowns use the provider format");
-            check(jobs.currency(BigDecimal.ONE).equals("$1.00"), "a blank provider format falls back to the configured symbol");
+            check(jobs.currency(new BigDecimal("1.001")).equals("1.001"), "a blank provider format falls back to the exact decimal");
         } finally {
             providerFormat = amount -> null;
             profile.pending = original;
@@ -181,9 +182,9 @@ public final class PaydayChecks extends ReleaseChecks {
         check(components.getOrDefault(BONUS, List.of()).size() == before, "failed deposits do not claim a bonus was deposited");
         rejected.remove(BONUS);
         var menus = new JobsMenu(jobs); menus.open(player, false, 0, null);
-        check(current.getItem(39).getType() == Material.CLOCK && current.getItem(39).getItemMeta().lore().stream().anyMatch(c -> plain(c).equals("Payout so far: $6.00")),
+        check(current.getItem(39).getType() == Material.CLOCK && current.getItem(39).getItemMeta().lore().stream().anyMatch(c -> plain(c).equals("Payout so far: 6.00")),
                 "Next paycheck shows the actual whole-number payout earned so far");
-        check(current.getItem(jobSlot("dueling")).getItemMeta().lore().stream().anyMatch(c -> plain(c).equals("Earned this paycheck: $5.00 / $100.00")),
+        check(current.getItem(jobSlot("dueling")).getItemMeta().lore().stream().anyMatch(c -> plain(c).equals("Earned this paycheck: 5.00 / 100.00")),
                 "the jobs menu describes the active paycheck cap period");
         menus.click(new InventoryClickEvent(view(), InventoryType.SlotType.CONTAINER, 36, ClickType.LEFT, InventoryAction.PICKUP_ALL));
         later(2, () -> {
@@ -225,10 +226,10 @@ public final class PaydayChecks extends ReleaseChecks {
         var breakdown = Map.of("dueling", new BigDecimal("5"), "fishing", BigDecimal.ONE, "mining", BigDecimal.ZERO);
         jobs.notifyPayday(player, profile, new BigDecimal("6"), breakdown);
         var message = components.get(MAIN).getLast();
-        check(plain(message).equals("Payday! $6 has been deposited into your account."), "payday message states the amount deposited");
+        check(plain(message).equals("Payday! 6 has been deposited into your account."), "payday message states the amount deposited");
         var payday = message.children().getFirst();
-        check(payday.hoverEvent() != null && plain((net.kyori.adventure.text.Component) payday.hoverEvent().value()).contains("Dueling: $5")
-                        && plain((net.kyori.adventure.text.Component) payday.hoverEvent().value()).contains("Fishing: $1")
+        check(payday.hoverEvent() != null && plain((net.kyori.adventure.text.Component) payday.hoverEvent().value()).contains("Dueling: 5")
+                        && plain((net.kyori.adventure.text.Component) payday.hoverEvent().value()).contains("Fishing: 1")
                         && !plain((net.kyori.adventure.text.Component) payday.hoverEvent().value()).contains("Mining")
                         && message.hoverEvent() == null && message.children().getLast().hoverEvent() == null,
                 "only Payday has the nonzero per-job breakdown hover");
@@ -249,10 +250,10 @@ public final class PaydayChecks extends ReleaseChecks {
         bonus.paydayChat = false;
         jobs.notifyPayment(bonusPlayer, bonus, new BigDecimal("62"), sources.take(new BigDecimal("62")));
         var message = components.get(BONUS).getLast();
-        check(plain(message).equals("Bonus! $62 has been deposited into your account."), "confirmed bonus message shows only the actual whole-number deposit");
+        check(plain(message).equals("Bonus! 62 has been deposited into your account."), "confirmed bonus message shows only the actual whole-number deposit");
         var heading = message.children().getFirst();
         String hover = plain((net.kyori.adventure.text.Component) heading.hoverEvent().value());
-        check(hover.contains("Hunting: Ender Dragon: $50") && hover.contains("Hunting: Wither: $12") && !hover.contains("@bonus")
+        check(hover.contains("Hunting: Ender Dragon: 50") && hover.contains("Hunting: Wither: 12") && !hover.contains("@bonus")
                         && message.children().getLast().hoverEvent() == null,
                 "only Bonus carries a hover showing the paid sources, even when payday chat is off");
         jobs.settings().set("feedback.bonus-chat", false); int count = components.get(BONUS).size();

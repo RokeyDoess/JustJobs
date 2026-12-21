@@ -475,17 +475,15 @@ public class ReleaseChecks extends JavaPlugin implements Listener {
             configuredJobs.set("jobs.engineering.rules", rules); configuredJobs.save(jobsFile);
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "jobs reload");
             var menus = new JobsMenu(jobs); menus.open(player, false, 0, null);
-            check(lore(4).stream().anyMatch(line -> line.startsWith("Unpaid earnings: ") && line.contains("¤"))
-                    && lore(jobSlot("mining")).stream().anyMatch(line -> line.startsWith("Earned this hour: ¤")), "balances and hourly limits use the configured currency symbol");
+            check(jobs.settings().getString("economy.currency-symbol").equals("¤")
+                    && lore(4).stream().anyMatch(line -> line.startsWith("Unpaid earnings: ") && !line.contains("¤")),
+                    "the retired currency symbol is accepted but not displayed");
             menus.open(player, false, 0, "engineering");
-            check(allLore().stream().anyMatch(line -> line.contains("¤0.02 / custom wiring")), "custom currency symbol and rule description apply on reload");
-            check(allLore().stream().anyMatch(line -> line.contains("¤0.15 / piston")), "a custom rule without a description names its selected material");
+            check(allLore().stream().anyMatch(line -> line.contains("0.02 / custom wiring")), "custom rule descriptions apply on reload");
+            check(allLore().stream().anyMatch(line -> line.contains("0.15 / piston")), "a custom rule without a description names its selected material");
             menus.open(player, false, 0, "digging");
-            check(allLore().stream().anyMatch(line -> line.contains("¤0.0085 / soil or sand block")), "small reward rates keep their exact decimal value in the menu");
-            check(jobs.currency(new BigDecimal("0.005")).equals("<¤0.01"), "sub-cent saved balances display their threshold with the configured symbol");
-            var active = jobs.settings(); settings.set("economy.currency-symbol", 12); settings.save(settingsFile);
-            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "jobs reload");
-            check(jobs.settings() == active, "a malformed currency symbol rejects reload without replacing active settings");
+            check(allLore().stream().anyMatch(line -> line.contains("0.0085 / soil or sand block")), "small reward rates keep their exact decimal value in the menu");
+            check(jobs.currency(new BigDecimal("0.005")).equals("0.005"), "sub-cent saved balances keep their precise decimal value");
         } finally {
             Files.writeString(settingsFile.toPath(), savedSettings); Files.writeString(jobsFile.toPath(), savedJobs);
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "jobs reload");
@@ -515,10 +513,10 @@ public class ReleaseChecks extends JavaPlugin implements Listener {
         check(current.getItem(jobSlot("mining")).getData(io.papermc.paper.datacomponent.DataComponentTypes.TOOLTIP_DISPLAY).hiddenComponents()
                 .contains(io.papermc.paper.datacomponent.DataComponentTypes.ATTRIBUTE_MODIFIERS), "menu tools explicitly hide native attack attributes");
         menus.open(player, false, 0, "mining");
-        check(allLore().stream().anyMatch(line -> line.contains("$0.006 / stone block"))
-                        && allLore().stream().anyMatch(line -> line.contains("$0.03 / common ore (coal, copper, Nether ores)"))
-                        && allLore().stream().anyMatch(line -> line.contains("$0.08 / iron, gold, redstone or lapis ore"))
-                        && allLore().stream().anyMatch(line -> line.contains("$0.35 / rare ore (diamond, emerald, ancient debris)")),
+        check(allLore().stream().anyMatch(line -> line.contains("0.006 / stone block"))
+                        && allLore().stream().anyMatch(line -> line.contains("0.03 / common ore (coal, copper, Nether ores)"))
+                        && allLore().stream().anyMatch(line -> line.contains("0.08 / iron, gold, redstone or lapis ore"))
+                        && allLore().stream().anyMatch(line -> line.contains("0.35 / rare ore (diamond, emerald, ancient debris)")),
                 "Mining's four rates explain which block groups qualify");
         menus.open(player, false, 0, "engineering");
         check(allLore().stream().anyMatch(line -> line.contains("/ redstone torch, repeater, tripwire hook or rail crafted"))

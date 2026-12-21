@@ -93,8 +93,8 @@ public final class GroupedMenuChecks extends ReleaseChecks {
     void miningDetails() throws Exception {
         check("mining".equals(field(current.getHolder(), "job")) && !(boolean) field(current.getHolder(), "leaderboard") && cards() == 4,
                 "clicking Mining opens four individual reward entries");
-        check(allLore().stream().anyMatch(line -> line.contains("$0.006 / stone block"))
-                        && allLore().stream().anyMatch(line -> line.contains("$0.35 / rare ore")),
+        check(allLore().stream().anyMatch(line -> line.contains("0.006 / stone block"))
+                        && allLore().stream().anyMatch(line -> line.contains("0.35 / rare ore")),
                 "Mining details retain named reward rates");
         check(lore(4).stream().anyMatch(line -> line.contains("XP")) && lore(4).stream().noneMatch(line -> line.contains("/ stone block")),
                 "the detail header shows progress without repeating the reward list");

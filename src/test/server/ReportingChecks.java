@@ -89,8 +89,8 @@ public final class ReportingChecks extends ReleaseChecks {
         });
     }
     void historyMenu() throws Exception {
-        check(allLore().stream().anyMatch(line -> line.equals("Deposited: $5.00"))
-                        && allLore().stream().anyMatch(line -> line.equals("Deposited: $10.00")),
+        check(allLore().stream().anyMatch(line -> line.equals("Deposited: 5.00"))
+                        && allLore().stream().anyMatch(line -> line.equals("Deposited: 10.00")),
                 "history menu displays confirmed paycheck and bonus amounts");
         clickRecord(40); later(2, () -> {
             check(field(current.getHolder(), "job") == null, "history Back returns to the jobs overview");
@@ -100,7 +100,7 @@ public final class ReportingChecks extends ReleaseChecks {
             check(clock >= 0, "job details retain the paycheck clock");
             menus.click(new InventoryClickEvent(view(), InventoryType.SlotType.CONTAINER, clock, ClickType.LEFT, InventoryAction.PICKUP_ALL));
             later(5, () -> {
-                check(allLore().contains("Deposited: $5.00"), "clicking the paycheck clock opens history");
+                check(allLore().contains("Deposited: 5.00"), "clicking the paycheck clock opens history");
                 clickRecord(40); later(2, () -> {
                     check("mining".equals(field(current.getHolder(), "job")), "history returns to its originating job details");
                     economyMenu();
@@ -110,7 +110,7 @@ public final class ReportingChecks extends ReleaseChecks {
     }
     void economyMenu() throws Exception {
             jobs.onCommand(player, jobs.getCommand("jobs"), "jobs", new String[]{"economy"});
-            check(allLore().contains("Earned: $15.64") && allLore().contains("Deposited: $15.00") && allLore().contains("Money above caps: $4.00"),
+            check(allLore().contains("Earned: 15.64") && allLore().contains("Deposited: 15.00") && allLore().contains("Money above caps: 4.00"),
                     "admin economy reports earnings, deposits, and capped amounts separately");
             var drag = new InventoryDragEvent(view(), new ItemStack(Material.DIRT), new ItemStack(Material.DIRT), false, Map.of(9, new ItemStack(Material.DIRT)));
             jobs.records().drag(drag); check(drag.isCancelled(), "report entries cannot be dragged out");
