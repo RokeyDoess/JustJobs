@@ -130,6 +130,8 @@ public final class PaydayChecks extends ReleaseChecks {
         providerFormat = amount -> {
             if (amount == 125.75) return "1g 25s 75c";
             if (amount == 0.35) return "35c";
+            if (amount == 0.01) return "1c";
+            if (amount == 0.43) return "43c";
             if (amount == 0.006) return "0.6c";
             if (amount == 0.432) return "43.2c";
             return " ";
@@ -139,6 +141,12 @@ public final class PaydayChecks extends ReleaseChecks {
             profile.pending = new BigDecimal("125.759");
             preview(menus, "1g 25s 75c", "paycheck preview formats the rounded amount through the active provider");
             check(profile.pending.equals(new BigDecimal("125.759")), "provider formatting preserves the original accrued amount");
+            check("whole".equals(jobs.settings().getString("display.currency-precision")), "whole currency display is the default");
+            menus.open(player, false, 0, "mining");
+            check(allLore().stream().anyMatch(line -> line.contains("<1c / stone block"))
+                            && jobs.currency(new BigDecimal("0.432")).equals("43c"),
+                    "whole display truncates copper and distinguishes tiny rewards from zero");
+            jobs.settings().set("display.currency-precision", "exact");
             menus.open(player, false, 0, "mining");
             check(allLore().stream().anyMatch(line -> line.contains("35c / rare ore"))
                             && allLore().stream().anyMatch(line -> line.contains("0.6c / stone block")),
@@ -151,6 +159,7 @@ public final class PaydayChecks extends ReleaseChecks {
                     "deposit messages and job breakdowns use the provider format");
             check(jobs.currency(new BigDecimal("1.001")).equals("1.001"), "a blank provider format falls back to the exact decimal");
         } finally {
+            jobs.settings().set("display.currency-precision", "whole");
             providerFormat = amount -> null;
             profile.pending = original;
             jobs.settings().set("economy.whole-number-payouts", true);
