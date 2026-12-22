@@ -1,0 +1,28 @@
+name: Attach JustJobs-1.2.4.jar to the release draft
+on:
+  push:
+    branches: ['publish/v1.2.4']
+    paths: ['.github/workflows/attach-release.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  upload:
+    if: github.repository == 'RokeyDoess/JustJobs' && github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the signed tag build artifact and attach its JAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases/492237358" | jq -e '.draft and .tag_name == "v1.2.4" and (.assets | length == 0)'
+          gh api "repos/$GH_REPO/actions/artifacts/17510301912/zip" > build.zip
+          echo '83d3772ced4ff1018420f3c62a89b7fdfb947dbaeef55324ca1a2935162179c2  build.zip' | sha256sum --check
+          unzip -p build.zip 'JustJobs-1.2.4.jar' > 'JustJobs-1.2.4.jar'
+          unzip -tq 'JustJobs-1.2.4.jar'
+          unzip -p 'JustJobs-1.2.4.jar' plugin.yml | sed -n "1,3p"
+          sha256sum 'JustJobs-1.2.4.jar'
+          gh release upload 'v1.2.4' 'JustJobs-1.2.4.jar'
