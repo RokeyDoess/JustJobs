@@ -7,6 +7,7 @@ import org.bukkit.plugin.RegisteredServiceProvider;
 
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Optional;
 
 final class VaultPayments {
@@ -32,29 +33,42 @@ final class VaultPayments {
     };
 
     Component format(BigDecimal amount) {
-        return format(Bukkit.getServicesManager().getRegistration(Economy.class), amount);
+        boolean whole = "whole".equals(plugin.settings().getString("display.currency-precision", "whole"));
+        return format(Bukkit.getServicesManager().getRegistration(Economy.class), amount, whole);
     }
 
-    static Component format(RegisteredServiceProvider<Economy> registration, BigDecimal amount) {
+    static Component format(RegisteredServiceProvider<Economy> registration, BigDecimal amount, boolean whole) {
         try {
             if (registration == null || !registration.getProvider().isEnabled()) return null;
-            var economy = registration.getProvider();
-            var owner = registration.getPlugin();
-            if ("RokeyCore".equals(owner.getName()) && owner.isEnabled()) {
-                var formatter = FORMATTER.get(owner.getClass());
-                if (formatter.isPresent()) {
-                    try {
-                        if (formatter.get().invoke(owner, amount) instanceof Component result) return result;
-                    } catch (ReflectiveOperationException ignored) { /* Use the standard Vault formatter. */ }
-                }
-            }
-            double value = amount.doubleValue();
-            if (!Double.isFinite(value)) return null;
-            if (BigDecimal.valueOf(value).compareTo(amount) != 0) return null;
-            String formatted = economy.format(value);
-            return formatted == null || formatted.isBlank() ? null : Component.text(formatted);
+            // Work in Vault units. With RokeyCore, two decimal places in silver make one copper.
+            int digits = whole ? registration.getProvider().fractionalDigits() : -1;
+            if (digits < 0 || amount.scale() <= digits) return render(registration, amount);
+            var displayed = amount.setScale(digits, RoundingMode.DOWN);
+            if (displayed.signum() != 0 || amount.signum() == 0) return render(registration, displayed);
+
+            // Keep nonzero rewards distinguishable from a zero payout.
+            var unit = render(registration, displayed.ulp().multiply(BigDecimal.valueOf(amount.signum())));
+            return unit == null ? null : Component.text(amount.signum() > 0 ? "<" : ">").append(unit);
         } catch (RuntimeException e) { return null; }
     }
+
+    private static Component render(RegisteredServiceProvider<Economy> registration, BigDecimal amount) {
+        var owner = registration.getPlugin();
+        if ("RokeyCore".equals(owner.getName()) && owner.isEnabled()) {
+            var formatter = FORMATTER.get(owner.getClass());
+            if (formatter.isPresent()) {
+                try {
+                    if (formatter.get().invoke(owner, amount) instanceof Component result) return result;
+                } catch (ReflectiveOperationException ignored) { /* Use the standard Vault formatter. */ }
+            }
+        }
+        double value = amount.doubleValue();
+        if (!Double.isFinite(value)) return null;
+        if (BigDecimal.valueOf(value).compareTo(amount) != 0) return null;
+        String formatted = registration.getProvider().format(value);
+        return formatted == null || formatted.isBlank() ? null : Component.text(formatted);
+    }
+
     BigDecimal payable(BigDecimal pending) {
         try {
             var economy = provider();

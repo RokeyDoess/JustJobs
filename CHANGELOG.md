@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.5
+
+- Add `display.currency-precision` to `config.yml`. The default `whole` mode displays `3.2c` as `3c` and positive rewards below one copper as `<1c`. Choose `exact` to restore fractional displays. Earnings and payouts are unchanged.
+
 ## 1.2.4
 
 - Show RokeyCore's configured currency colors in job menus, reward rates, earnings reports, payment history, and payday and bonus messages, including hover details. Other Vault providers and older RokeyCore versions keep their usual formatting.

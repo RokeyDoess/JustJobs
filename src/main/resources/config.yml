@@ -44,6 +44,9 @@ feedback:
   # How long a progress bar stays visible. Each job can also set a popup cooldown.
   boss-bar-seconds: 6
 display:
+  # whole truncates to the smallest currency unit (3.2c shows as 3c, 0.6c as <1c).
+  # exact shows fractional amounts. This setting only affects display.
+  currency-precision: whole
   # Default clock format: 12 for AM/PM or 24. Players can choose their own in Settings.
   time-format: 12
   # Progress line in /jobs. Remove {bar} for text only, or use '' to hide the line.

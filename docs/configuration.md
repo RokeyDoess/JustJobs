@@ -150,7 +150,7 @@ Whole-number payouts pay 1 from a paycheck of 1.37 and keep 0.37 for later. Rema
 
 The menu's “Payout so far” applies the same payout rules. In whole-number mode, 5.41 earned shows a payable amount of 5, with 0.41 kept for later.
 
-Menus, reports, and messages use the active Vault provider’s currency format. With RokeyCore 0.1.1 or later as the active provider, JustJobs also uses the denomination colors from RokeyCore’s `economy.yml`. For example, `125.75` displays as `1g 25s 75c` and a reward of `0.006` displays as `0.6c`. If the provider is unavailable or cannot format an amount, JustJobs shows its exact decimal value. The old `economy.currency-symbol` key is accepted in existing configs.
+Menus, reports, and messages use the active Vault provider’s currency format. With RokeyCore 0.1.1 or later as the active provider, JustJobs also uses the denomination colors from RokeyCore’s `economy.yml`. For example, `125.75` displays as `1g 25s 75c`. If the provider is unavailable or cannot format an amount, JustJobs shows its exact decimal value. The old `economy.currency-symbol` key is accepted in existing configs.
 
 Rejected payments retry automatically without waiting for another payday. Missing economy support leaves earnings saved and produces a server log warning. Providers that require accounts have them created before payment. Partial credits keep the unpaid amount, and an unreadable account does not hold up other players. Payment messages describe only the money actually credited, after its confirmation is saved.
 
@@ -214,6 +214,7 @@ These are in `config.yml`, with short comments beside each setting. Missing comm
 | `economy.payday-enabled` | true | Hold new earnings for scheduled paydays |
 | `economy.payday-interval-minutes` | 60 | Minutes between shared paydays |
 | `economy.payout-chat` | false | Allow payment messages in immediate-payout mode |
+| `display.currency-precision` | `whole` | Show whole units of the smallest denomination, or use `exact` to show fractions |
 | `display.time-format` | 12 | Default clock format: `12` uses AM/PM; `24` uses a 24-hour clock. Players can override it in Settings |
 | `display.job-progress-format` | `Level {level}  {bar}  {percent}%` | Progress line on the main jobs menu. Omit `{bar}` for text only, or use `''` to hide the line |
 | `display.job-progress-bar-length` | 10 | Number of segments in the menu bar, from 1 to 20 |
@@ -239,6 +240,8 @@ These are in `config.yml`, with short comments beside each setting. Missing comm
 | `rules.maximum-sail-blocks-per-sample` | 35 | Maximum sailing distance counted per sample |
 
 Milestone announcements say `PlayerName has reached level 50 Mining`. They go to global chat even if the earning player has personal level-up messages turned off. Changing the interval with `/jobs reload` applies to future level gains and doesn't announce past milestones. A reward that skips several milestones announces only the highest one crossed.
+
+With `display.currency-precision: whole`, JustJobs truncates amounts to the smallest unit supported by the active Vault provider. With RokeyCore, `3.2c` shows as `3c` and a positive reward below one copper shows as `<1c`. Set `display.currency-precision: exact` and run `/jobs reload` to show `3.2c` and `0.6c` in full. Providers that report unlimited precision receive the exact amount in either mode. This setting only changes the display. Earnings retain their precision and `economy.whole-number-payouts` still controls deposits.
 
 Clock times use the server's timezone. `display.time-format: 12` shows times such as `1:00 PM`; `24` shows `13:00`. This default applies to the next-paycheck entry and other clock displays until a player chooses their own format in Settings. Personal choices survive restarts and aren't changed by config reloads. Use `/jobs reload` after changing the default.
 

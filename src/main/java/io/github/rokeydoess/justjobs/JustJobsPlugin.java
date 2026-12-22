@@ -147,6 +147,9 @@ public final class JustJobsPlugin extends JavaPlugin {
         ConfigValues.integer(next, "feedback.leaderboard-preview-size", 5, 1, 10);
         ConfigValues.integer(next, "feedback.milestone-level-interval", 50, 0, Integer.MAX_VALUE);
         ConfigValues.integer(next, "feedback.level-up-chat-interval-seconds", 10, 0, 86400);
+        String precision = ConfigValues.text(next, "display.currency-precision", "whole", 16);
+        if (!precision.equals("whole") && !precision.equals("exact"))
+            throw new IllegalArgumentException("display.currency-precision must be whole or exact");
         var nextTimeDisplay = new TimeDisplay((int) ConfigValues.integer(next, "display.time-format", 12, 12, 24));
         ConfigValues.text(next, "display.job-progress-format", defaults.getString("display.job-progress-format"), 120);
         ConfigValues.integer(next, "display.job-progress-bar-length", 10, 1, 20);
