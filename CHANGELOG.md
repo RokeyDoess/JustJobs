@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.4-rc.1
+## 1.2.4
 
 - Show RokeyCore's configured currency colors in job menus, reward rates, earnings reports, payment history, and payday and bonus messages, including hover details. Other Vault providers and older RokeyCore versions keep their usual formatting.
 
