@@ -1,5 +1,7 @@
 package io.github.rokeydoess.justjobs;
 
+import static net.kyori.adventure.text.Component.text;
+
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
@@ -128,8 +130,9 @@ public final class JobsMenu implements Listener {
                     "Page " + (page + 1) + " / " + Math.max(1, (count + capacity - 1) / capacity), "Reopen to refresh; cached for up to 10 seconds."));
         } else {
             inv.setItem(MenuLayout.INFO, leaderboard ? item(Material.GOLDEN_HELMET, "Job leaderboards", "The best in each job.", "Choose a job to see the full rankings.")
-                    : item(Material.BOOK, player.getName() + "'s jobs", "Every job tracks automatically.", "Unpaid earnings: " + plugin.currency(plugin.unpaidEarnings(profile)),
-                    "Page " + (page + 1) + " / " + pages));
+                    : item(Material.BOOK, player.getName() + "'s jobs", List.of(text("Every job tracks automatically."),
+                    text("Unpaid earnings: ").append(plugin.currencyComponent(plugin.unpaidEarnings(profile))),
+                    text("Page " + (page + 1) + " / " + pages))));
             for (var category : JobRegistry.Category.values()) {
                 var group = groups.getOrDefault(category, List.of());
                 int start = Math.min(page * MenuLayout.GROUP_CAPACITY, group.size());
@@ -139,7 +142,7 @@ public final class JobsMenu implements Listener {
                     var job = group.get(index);
                     var lore = leaderboard ? preview(job) : compact(job, profile);
                     int slot = row.get(index - start);
-                    inv.setItem(slot, item(job.icon(), job.name(), lore.toArray(String[]::new)));
+                    inv.setItem(slot, item(job.icon(), job.name(), lore));
                     holder.jobSlots.put(slot, job.id());
                 }
             }
@@ -175,16 +178,16 @@ public final class JobsMenu implements Listener {
         var inv = holder.inventory; var profile = plugin.profile(player);
         for (int slot = 0; slot < inv.getSize(); slot++)
             if (slot < 9 || slot >= 36) inv.setItem(slot, item(Material.GRAY_STAINED_GLASS_PANE, " "));
-        var summary = progress(job, profile); summary.add("Page " + (page + 1) + " / " + pages);
-        inv.setItem(MenuLayout.INFO, item(job.icon(), job.name(), summary.toArray(String[]::new)));
+        var summary = progress(job, profile); summary.add(text("Page " + (page + 1) + " / " + pages));
+        inv.setItem(MenuLayout.INFO, item(job.icon(), job.name(), summary));
         int start = page * MenuLayout.CAPACITY, end = Math.min(start + MenuLayout.CAPACITY, job.rules().size());
         var slots = MenuLayout.entries(end - start);
         for (int i = start; i < end; i++) {
             var rule = job.rules().get(i);
             Material icon = rule.materials().stream().filter(Material::isItem).sorted().findFirst().orElse(job.icon());
-            inv.setItem(slots.get(i - start), item(icon, unit(job, rule), reward(job, rule),
-                    rule.bonus() ? "Immediate bonus; outside the job money cap."
-                            : plugin.hourlyLimit(job).signum() > 0 ? "Counts toward this job's money limit." : "No job money limit."));
+            inv.setItem(slots.get(i - start), item(icon, unit(job, rule), List.of(reward(job, rule),
+                    text(rule.bonus() ? "Immediate bonus; outside the job money cap."
+                            : plugin.hourlyLimit(job).signum() > 0 ? "Counts toward this job's money limit." : "No job money limit."))));
         }
         var actions = new ArrayList<Action>();
         if (page > 0) actions.add(Action.PREVIOUS);
@@ -247,14 +250,16 @@ public final class JobsMenu implements Listener {
     private ItemStack paycheck(PlayerProfile profile) {
         String when = plugin.paydayEnabled() ? plugin.formatTime(profile, plugin.nextPayday()) : "As earnings become payable";
         long seconds = Math.max(0, (plugin.nextPayday() - System.currentTimeMillis()) / 1000);
-        var lore = new ArrayList<>(List.of("Distribution: " + when, "Payout so far: " + plugin.currency(plugin.nextPaycheckAmount(profile))));
-        if (plugin.paydayEnabled()) lore.add("Next payday in " + seconds / 60 + "m " + seconds % 60 + "s");
-        lore.add("Reopen to refresh.");
-        lore.add("Click for paycheck history.");
-        return item(Material.CLOCK, "Next paycheck", lore.toArray(String[]::new));
+        var lore = new ArrayList<Component>();
+        lore.add(text("Distribution: " + when));
+        lore.add(text("Payout so far: ").append(plugin.currencyComponent(plugin.nextPaycheckAmount(profile))));
+        if (plugin.paydayEnabled()) lore.add(text("Next payday in " + seconds / 60 + "m " + seconds % 60 + "s"));
+        lore.add(text("Reopen to refresh."));
+        lore.add(text("Click for paycheck history."));
+        return item(Material.CLOCK, "Next paycheck", lore);
     }
 
-    private ArrayList<String> preview(JobRegistry.Job job) {
+    private List<Component> preview(JobRegistry.Job job) {
         var lore = new ArrayList<String>();
         var ranking = ranking(job.id());
         if (ranking == null) lore.add("Loading rankings...");
@@ -267,42 +272,50 @@ public final class JobsMenu implements Listener {
             }
         }
         lore.add(""); lore.add("Click for full rankings");
-        return lore;
+        return lore.stream().<Component>map(Component::text).toList();
     }
-    private ArrayList<String> compact(JobRegistry.Job job, PlayerProfile profile) {
-        var progress = job.progression().progress(profile.xp(job.id()));
+
+    private Component earnings(String label, JobRegistry.Job job, PlayerProfile profile) {
+        var earned = plugin.capEarnings(profile, job.id(), System.currentTimeMillis());
+        Component line = text(label).append(plugin.currencyComponent(earned));
         var limit = plugin.hourlyLimit(job);
+        return limit.signum() > 0 ? line.append(text(" / ")).append(plugin.currencyComponent(limit)) : line;
+    }
+
+    private List<Component> compact(JobRegistry.Job job, PlayerProfile profile) {
+        var progress = job.progression().progress(profile.xp(job.id()));
         var settings = plugin.settings();
         String format = settings.getString("display.job-progress-format");
-        var lore = new ArrayList<String>();
+        var lore = new ArrayList<Component>();
         if (!format.isBlank()) {
             int segments = settings.getInt("display.job-progress-bar-length");
             double fraction = progress.fraction();
             int filled = (int) Math.floor(fraction * segments);
             String bar = settings.getString("display.job-progress-bar-filled").repeat(filled)
                     + settings.getString("display.job-progress-bar-empty").repeat(segments - filled);
-            lore.add(format.replace("{level}", Integer.toString(progress.level()))
-                    .replace("{percent}", Long.toString(Math.round(fraction * 100))).replace("{bar}", bar));
+            lore.add(text(format.replace("{level}", Integer.toString(progress.level()))
+                    .replace("{percent}", Long.toString(Math.round(fraction * 100))).replace("{bar}", bar)));
         }
-        lore.add((plugin.paydayEnabled() ? "Earned this paycheck: " : "Earned this hour: ")
-                        + plugin.currency(plugin.capEarnings(profile, job.id(), System.currentTimeMillis()))
-                        + (limit.signum() > 0 ? " / " + plugin.currency(limit) : ""));
-        lore.add("");
-        lore.add("Click for activities and rewards");
+        lore.add(earnings(plugin.paydayEnabled() ? "Earned this paycheck: " : "Earned this hour: ", job, profile));
+        lore.add(Component.empty());
+        lore.add(text("Click for activities and rewards"));
         return lore;
     }
-    private ArrayList<String> progress(JobRegistry.Job job, PlayerProfile profile) {
+    private List<Component> progress(JobRegistry.Job job, PlayerProfile profile) {
         var progress = job.progression().progress(profile.xp(job.id()));
         int filled = (int) Math.floor(progress.fraction() * 10);
-        var lore = new ArrayList<>(List.of(job.description(), "", "Level " + progress.level(),
-                "■".repeat(filled) + "□".repeat(10 - filled) + "  " + Math.round(progress.fraction() * 100) + "%",
-                JustJobsPlugin.format(progress.xp()) + " / " + JustJobsPlugin.format(progress.required()) + " XP", ""));
-        if (job.rules().stream().anyMatch(JobRegistry.Rule::bonus)) lore.add("Bonus rewards don't use your job money limit.");
+        var lore = new ArrayList<Component>();
+        lore.add(text(job.description()));
+        lore.add(Component.empty());
+        lore.add(text("Level " + progress.level()));
+        lore.add(text("■".repeat(filled) + "□".repeat(10 - filled) + "  " + Math.round(progress.fraction() * 100) + "%"));
+        lore.add(text(JustJobsPlugin.format(progress.xp()) + " / " + JustJobsPlugin.format(progress.required()) + " XP"));
+        lore.add(Component.empty());
+        if (job.rules().stream().anyMatch(JobRegistry.Rule::bonus)) lore.add(text("Bonus rewards don't use your job money limit."));
         if (job.rules().stream().anyMatch(r -> r.activity() == JobRegistry.Activity.TRAVEL || r.activity() == JobRegistry.Activity.SAIL))
-            lore.add("Next travel reward: " + Math.round(profile.travel.distance(job.id())) + " / " + Math.round(job.distancePerReward()) + " blocks");
-        var limit = plugin.hourlyLimit(job);
-        if (limit.signum() > 0) lore.add((plugin.paydayEnabled() ? "Earned this pay period: " : "Earned this hour: ")
-                + plugin.currency(plugin.capEarnings(profile, job.id(), System.currentTimeMillis())) + " / " + plugin.currency(limit));
+            lore.add(text("Next travel reward: " + Math.round(profile.travel.distance(job.id())) + " / " + Math.round(job.distancePerReward()) + " blocks"));
+        if (plugin.hourlyLimit(job).signum() > 0)
+            lore.add(earnings(plugin.paydayEnabled() ? "Earned this pay period: " : "Earned this hour: ", job, profile));
         return lore;
     }
     private String unit(JobRegistry.Job job, JobRegistry.Rule rule) {
@@ -349,16 +362,20 @@ public final class JobsMenu implements Listener {
         if (travel) unit = Math.round(units) + " " + unit;
         return unit;
     }
-    private String reward(JobRegistry.Job job, JobRegistry.Rule rule) {
+    private Component reward(JobRegistry.Job job, JobRegistry.Rule rule) {
         double units = rule.activity() == JobRegistry.Activity.TRAVEL || rule.activity() == JobRegistry.Activity.SAIL ? job.distancePerReward() : 1;
-        return JustJobsPlugin.format(rule.xp() * units) + " XP + " + plugin.currencyRate(plugin.scaleMoney(rule.money().multiply(java.math.BigDecimal.valueOf(units)))) + " / " + unit(job, rule)
-                + (rule.bonus() ? " (bonus)" : "");
+        var amount = plugin.scaleMoney(rule.money().multiply(java.math.BigDecimal.valueOf(units)));
+        return text(JustJobsPlugin.format(rule.xp() * units) + " XP + ").append(plugin.rateComponent(amount))
+                .append(text(" / " + unit(job, rule) + (rule.bonus() ? " (bonus)" : "")));
     }
     static ItemStack item(Material material, String name, String... lore) {
+        return item(material, name, java.util.Arrays.stream(lore).map(Component::text).toList());
+    }
+    static ItemStack item(Material material, String name, List<? extends Component> lore) {
         var item = new ItemStack(material);
         var meta = item.getItemMeta();
         meta.displayName(Component.text(name, NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
-        meta.lore(java.util.Arrays.stream(lore).map(line -> Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)).toList());
+        meta.lore(lore.stream().map(line -> line.colorIfAbsent(NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)).toList());
         item.setItemMeta(meta);
         item.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay().addHiddenComponents(
                 DataComponentTypes.ATTRIBUTE_MODIFIERS, DataComponentTypes.ENCHANTMENTS, DataComponentTypes.STORED_ENCHANTMENTS,

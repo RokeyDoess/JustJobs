@@ -1,5 +1,7 @@
 package io.github.rokeydoess.justjobs;
 
+import static net.kyori.adventure.text.Component.text;
+
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -52,6 +54,10 @@ public final class RecordsMenu implements Listener {
     }
     public RecordsMenu(JustJobsPlugin plugin, JobsMenu jobs) { this.plugin = plugin; this.jobs = jobs; }
 
+    private Component amount(String label, BigDecimal value) {
+        return text(label).append(plugin.currencyComponent(value));
+    }
+
     public void openHistory(Player player, int requestedPage) {
         openHistory(player, requestedPage, null);
     }
@@ -62,11 +68,11 @@ public final class RecordsMenu implements Listener {
             if (!player.isOnline() || player.getOpenInventory().getTopInventory().getHolder() != loading) return;
             var entries = new ArrayList<ItemStack>();
             if (receipts != null) for (var receipt : receipts) {
-                var lore = new ArrayList<String>();
-                lore.add("Deposited: " + plugin.currency(receipt.amount()));
-                new TreeMap<>(Paycheck.byJob(receipt.jobs())).forEach((job, amount) -> lore.add(jobName(job) + ": " + plugin.currency(amount)));
+                var lore = new ArrayList<Component>();
+                lore.add(amount("Deposited: ", receipt.amount()));
+                new TreeMap<>(Paycheck.byJob(receipt.jobs())).forEach((job, amount) -> lore.add(amount(jobName(job) + ": ", amount)));
                 entries.add(JobsMenu.item(receipt.bonus() ? Material.GOLD_INGOT : Material.PAPER,
-                        (receipt.bonus() ? "Bonus • " : "Paycheck • ") + dateTime(plugin.profile(player), receipt.paidAt()), lore.toArray(String[]::new)));
+                        (receipt.bonus() ? "Bonus • " : "Paycheck • ") + dateTime(plugin.profile(player), receipt.paidAt()), lore));
             }
             String message = receipts == null ? "Could not load history. Reopen to try again."
                     : receipts.isEmpty() ? "No deposits recorded yet." : "Newest deposits first.";
@@ -92,15 +98,15 @@ public final class RecordsMenu implements Listener {
             var job = plugin.registry().get(entry.getKey());
             var stats = entry.getValue(); all = all.add(stats);
             entries.add(JobsMenu.item(job == null ? Material.PAPER : job.icon(), jobName(entry.getKey()),
-                    "Earned: " + plugin.currency(stats.earned()), "Deposited: " + plugin.currency(stats.paid()),
-                    "Money above cap: " + plugin.currency(stats.capped()), "Cap reached: " + stats.capHits() + " times",
-                    "Players recorded: " + stats.players()));
+                    List.of(amount("Earned: ", stats.earned()), amount("Deposited: ", stats.paid()),
+                            amount("Money above cap: ", stats.capped()), text("Cap reached: " + stats.capHits() + " times"),
+                            text("Players recorded: " + stats.players()))));
         }
-        var summary = JobsMenu.item(Material.GOLD_BLOCK, "Server economy",
-                "Earned: " + plugin.currency(all.earned()), "Deposited: " + plugin.currency(all.paid()),
-                "Unpaid balance: " + plugin.currency(unpaid()), "Money above caps: " + plugin.currency(all.capped()),
-                "Caps reached: " + all.capHits() + " times",
-                "Recording since " + dateTime(plugin.profile(player), plugin.economySince()));
+        var summary = JobsMenu.item(Material.GOLD_BLOCK, "Server economy", List.of(
+                amount("Earned: ", all.earned()), amount("Deposited: ", all.paid()),
+                amount("Unpaid balance: ", unpaid()), amount("Money above caps: ", all.capped()),
+                text("Caps reached: " + all.capHits() + " times"),
+                text("Recording since " + dateTime(plugin.profile(player), plugin.economySince()))));
         show(player, new Page(View.ECONOMY, requestedPage, null, entries, summary, "Job economy"));
     }
 

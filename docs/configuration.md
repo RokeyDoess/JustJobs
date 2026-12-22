@@ -150,7 +150,7 @@ Whole-number payouts pay 1 from a paycheck of 1.37 and keep 0.37 for later. Rema
 
 The menu's “Payout so far” applies the same payout rules. In whole-number mode, 5.41 earned shows a payable amount of 5, with 0.41 kept for later.
 
-Menus, reports, and messages use the active Vault provider’s currency format. With the updated RokeyCore provider, `125.75` displays as `1g 25s 75c` and a reward of `0.006` displays as `0.6c`. If the provider is unavailable or cannot format an amount, JustJobs shows its exact decimal value. The old `economy.currency-symbol` key is accepted in existing configs.
+Menus, reports, and messages use the active Vault provider’s currency format. With RokeyCore 0.1.1 or later as the active provider, JustJobs also uses the denomination colors from RokeyCore’s `economy.yml`. For example, `125.75` displays as `1g 25s 75c` and a reward of `0.006` displays as `0.6c`. If the provider is unavailable or cannot format an amount, JustJobs shows its exact decimal value. The old `economy.currency-symbol` key is accepted in existing configs.
 
 Rejected payments retry automatically without waiting for another payday. Missing economy support leaves earnings saved and produces a server log warning. Providers that require accounts have them created before payment. Partial credits keep the unpaid amount, and an unreadable account does not hold up other players. Payment messages describe only the money actually credited, after its confirmation is saved.
 

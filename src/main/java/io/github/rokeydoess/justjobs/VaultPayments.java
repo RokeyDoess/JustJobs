@@ -1,9 +1,13 @@
 package io.github.rokeydoess.justjobs;
 
+import net.kyori.adventure.text.Component;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Bukkit;
+import org.bukkit.plugin.RegisteredServiceProvider;
 
+import java.lang.reflect.Method;
 import java.math.BigDecimal;
+import java.util.Optional;
 
 final class VaultPayments {
     private final JustJobsPlugin plugin;
@@ -18,14 +22,37 @@ final class VaultPayments {
         try { var economy = provider(); return economy != null && economy.isEnabled(); }
         catch (RuntimeException e) { return false; }
     }
-    String format(BigDecimal amount) {
+
+    // Cache only the optional API lookup. The registered provider can change at runtime.
+    private static final ClassValue<Optional<Method>> FORMATTER = new ClassValue<>() {
+        @Override protected Optional<Method> computeValue(Class<?> type) {
+            try { return Optional.of(type.getMethod("formatCurrency", BigDecimal.class)); }
+            catch (NoSuchMethodException e) { return Optional.empty(); }
+        }
+    };
+
+    Component format(BigDecimal amount) {
+        return format(Bukkit.getServicesManager().getRegistration(Economy.class), amount);
+    }
+
+    static Component format(RegisteredServiceProvider<Economy> registration, BigDecimal amount) {
         try {
-            var economy = provider();
+            if (registration == null || !registration.getProvider().isEnabled()) return null;
+            var economy = registration.getProvider();
+            var owner = registration.getPlugin();
+            if ("RokeyCore".equals(owner.getName()) && owner.isEnabled()) {
+                var formatter = FORMATTER.get(owner.getClass());
+                if (formatter.isPresent()) {
+                    try {
+                        if (formatter.get().invoke(owner, amount) instanceof Component result) return result;
+                    } catch (ReflectiveOperationException ignored) { /* Use the standard Vault formatter. */ }
+                }
+            }
             double value = amount.doubleValue();
-            if (economy == null || !economy.isEnabled() || !Double.isFinite(value)) return null;
+            if (!Double.isFinite(value)) return null;
             if (BigDecimal.valueOf(value).compareTo(amount) != 0) return null;
             String formatted = economy.format(value);
-            return formatted == null || formatted.isBlank() ? null : formatted;
+            return formatted == null || formatted.isBlank() ? null : Component.text(formatted);
         } catch (RuntimeException e) { return null; }
     }
     BigDecimal payable(BigDecimal pending) {
