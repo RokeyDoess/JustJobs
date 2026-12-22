@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.4-rc.1
+
+- Show RokeyCore's configured currency colors in job menus, reward rates, earnings reports, payment history, and payday and bonus messages, including hover details. Other Vault providers and older RokeyCore versions keep their usual formatting.
+
 ## 1.2.3
 
 - Allow existing configurations with `display.small-reward-quantity` to load. JustJobs preserves the setting for compatibility.

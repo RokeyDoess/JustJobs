@@ -2,6 +2,7 @@ package io.github.rokeydoess.justjobs;
 
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -586,9 +587,12 @@ public final class JustJobsPlugin extends JavaPlugin {
                 if (profile == null) { sender.sendMessage("No saved job progress for " + name + ". Usage: /jobs earnings <player>"); return true; }
                 sender.sendMessage(profile.name + (paydayEnabled() ? " — earnings this pay period:" : " — earnings in the rolling hour:"));
                 long now = System.currentTimeMillis();
-                for (var job : registry.jobs()) sender.sendMessage(job.name() + ": " + currency(capEarnings(profile, job.id(), now))
-                        + " / " + (hourlyLimit(job).signum() == 0 ? "unlimited" : currency(hourlyLimit(job))));
-                sender.sendMessage("Unpaid earnings: " + currency(profile.pending));
+                for (var job : registry.jobs()) {
+                    var limit = hourlyLimit(job);
+                    sender.sendMessage(Component.text(job.name() + ": ").append(currencyComponent(capEarnings(profile, job.id(), now)))
+                            .append(Component.text(" / ")).append(limit.signum() == 0 ? Component.text("unlimited") : currencyComponent(limit)));
+                }
+                sender.sendMessage(Component.text("Unpaid earnings: ").append(currencyComponent(profile.pending)));
             }
             return true;
         }
@@ -699,10 +703,10 @@ public final class JustJobsPlugin extends JavaPlugin {
         for (var entry : new java.util.TreeMap<>(Paycheck.byJob(jobs)).entrySet()) if (entry.getValue().signum() > 0) {
             var job = registry.get(entry.getKey());
             String name = job != null ? job.name() : entry.getKey().equals(Paycheck.PREVIOUS) ? "Previous earnings" : entry.getKey();
-            hover = hover.append(Component.newline()).append(Component.text(name + ": " + currencyRate(entry.getValue()), NamedTextColor.GRAY));
+            hover = hover.append(Component.newline()).append(Component.text(name + ": ", NamedTextColor.GRAY).append(rateComponent(entry.getValue())));
         }
         return Component.empty().append(Component.text("Payday!", NamedTextColor.GOLD).hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(hover)))
-                .append(Component.text(" " + currencyRate(amount) + " has been deposited into your account.", NamedTextColor.GREEN));
+                .append(depositMessage(amount));
     }
     public void notifyPayday(Player player, PlayerProfile profile, BigDecimal credited, Map<String, BigDecimal> jobs) {
         if (player != null && credited.signum() > 0 && profile.paydayChat && settings.getBoolean("feedback.payday-chat", true)
@@ -718,22 +722,32 @@ public final class JustJobsPlugin extends JavaPlugin {
         if (paid.signum() > 0 && settings.getBoolean("feedback.bonus-chat", true)) {
             Component hover = Component.text("Bonus sources", NamedTextColor.GOLD);
             for (var source : new java.util.TreeMap<>(bonuses).entrySet()) if (source.getValue().signum() > 0)
-                hover = hover.append(Component.newline()).append(Component.text(source.getKey() + ": " + currencyRate(source.getValue()), NamedTextColor.GRAY));
+                hover = hover.append(Component.newline()).append(Component.text(source.getKey() + ": ", NamedTextColor.GRAY).append(rateComponent(source.getValue())));
             player.sendMessage(Component.empty().append(Component.text("Bonus!", NamedTextColor.GOLD)
                     .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(hover)))
-                    .append(Component.text(" " + currencyRate(paid) + " has been deposited into your account.", NamedTextColor.GREEN)));
+                    .append(depositMessage(paid)));
         }
     }
+    private Component depositMessage(BigDecimal amount) {
+        return Component.text(" ", NamedTextColor.GREEN).append(rateComponent(amount))
+                .append(Component.text(" has been deposited into your account."));
+    }
     public String currencyRate(BigDecimal value) {
-        return currency(value, true);
+        return PlainTextComponentSerializer.plainText().serialize(rateComponent(value));
     }
     public String currency(BigDecimal value) {
+        return PlainTextComponentSerializer.plainText().serialize(currencyComponent(value));
+    }
+    Component rateComponent(BigDecimal value) {
+        return currency(value, true);
+    }
+    Component currencyComponent(BigDecimal value) {
         return currency(value, false);
     }
-    private String currency(BigDecimal value, boolean rate) {
-        String formatted = economy == null ? null : economy.format(value);
+    private Component currency(BigDecimal value, boolean rate) {
+        Component formatted = economy == null ? null : economy.format(value);
         if (formatted != null) return formatted;
-        return rate ? value.stripTrailingZeros().toPlainString() : money(value);
+        return Component.text(rate ? value.stripTrailingZeros().toPlainString() : money(value));
     }
     public static String money(BigDecimal value) {
         BigDecimal decimal = value.stripTrailingZeros();
